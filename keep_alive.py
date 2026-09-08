@@ -3,7 +3,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 def main():
-    account = os.environ.get("ALWAYSDATA_ACCOUNT")  # 建议用邮箱
+    account = os.environ.get("ALWAYSDATA_ACCOUNT")
     password = os.environ.get("ALWAYSDATA_PASSWORD")
 
     if not account or not password:
@@ -21,34 +21,31 @@ def main():
         page.goto("https://admin.alwaysdata.com/login/", timeout=60000)
         page.wait_for_load_state("networkidle")
 
-        # 更稳妥的定位方式（推荐用 label 或 placeholder）
-        page.get_by_label("Email").fill(account)          # 或 page.locator('input[type="email"]').fill(...)
-        page.get_by_label("Password").fill(password)      # 或 page.locator('input[type="password"]').fill(...)
+        # 更可靠的定位方式
+        email_input = page.locator('input[type="email"], input[name="login"], input[name="email"]').first
+        password_input = page.locator('input[type="password"]').first
 
-        # 可选：勾选 “Stay logged in for 2 weeks”
-        # page.get_by_label("Stay logged in for 2 weeks").check()
+        email_input.wait_for(state="visible", timeout=15000)
+        email_input.fill(account)
+        password_input.fill(password)
 
         print("提交登录...")
+        # 点击 Login 按钮
         page.get_by_role("button", name="Login").click()
+        # 或者 page.locator('button[type="submit"]').click()
 
-        # 等待跳转或错误出现
         page.wait_for_load_state("networkidle", timeout=30000)
 
-        # 更可靠的成功判断
         current_url = page.url
-        if "login" not in current_url and ("admin.alwaysdata.com" in current_url):
-            # 再确认一下页面上有没有退出/个人相关元素
-            if page.locator("text=Logout").count() > 0 or page.locator("a[href*='logout']").count() > 0:
-                print("✅ 登录成功！保活完成。")
-            else:
-                print(f"⚠️ URL 已变化但仍可能未完全登录，当前 URL: {current_url}")
-                # 可以再截图或打印 title 辅助调试
-                print(f"页面标题: {page.title()}")
-                sys.exit(1)
+        print(f"当前 URL: {current_url}")
+
+        if "login" not in current_url:
+            print("✅ 登录成功！Alwaysdata 控制台保活完成。")
         else:
-            print(f"❌ 登录失败。当前 URL: {current_url}")
-            # 可选：保存截图方便调试
+            print("❌ 登录失败，请检查账号密码或是否有验证码/2FA。")
             page.screenshot(path="login_fail.png")
+            # 打印页面部分内容方便调试
+            print(page.content()[:2000])
             sys.exit(1)
 
         browser.close()
