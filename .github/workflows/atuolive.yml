@@ -2,7 +2,7 @@ name: Alwaysdata Auto Keep Alive
 
 on:
   schedule:
-    # 每月 1 日 00:00 (UTC) 自动运行
+    # 每月 3 号和 23 号 03:00 UTC 运行（约每 20 天一次，留足余量）
     - cron: '0 3 3,23 * *'
   workflow_dispatch: # 支持手动触发测试
 
@@ -30,3 +30,11 @@ jobs:
           ALWAYSDATA_ACCOUNT: ${{ secrets.ALWAYSDATA_ACCOUNT }}
           ALWAYSDATA_PASSWORD: ${{ secrets.ALWAYSDATA_PASSWORD }}
         run: python keep_alive.py
+
+      - name: 上传失败截图（仅失败时）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: login-fail-screenshot
+          path: login_fail.png
+          if-no-files-found: ignore
