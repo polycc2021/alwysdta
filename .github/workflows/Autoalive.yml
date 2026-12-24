@@ -1,10 +1,10 @@
 name: Alwaysdata Auto Keep Alive
 
-on:
-  schedule:
+#on:
+  #schedule:
     # 每月 3 号和 23 号 03:00 UTC 运行
-    - cron: '0 3 3,23 * *'
-  workflow_dispatch:
+    #- cron: '0 3 3,23 * *'
+  #workflow_dispatch:
 
 jobs:
   keep-alive:
